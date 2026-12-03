@@ -5,6 +5,8 @@
       <th>Name</th>
       <th>E-Mail</th>
       <th>Telefon</th>
+      <th>Betrag</th>
+      <th>Gutschein</th>
       <th>Transaktion</th>
       <th>Datum</th>
       <th>Status</th>
@@ -12,14 +14,16 @@
   </thead>
   <tbody>
   {foreach item=payment from=$payments}
-  <tr>
-    <td>{$payment.title}</td>
-    <td>{$payment.name}</td>
-    <td>{$payment.email}</td>
-    <td>{$payment.phone}</td>
-    <td>{$payment.transaction_id}</td>
-    <td>{$payment.mut_date}</td>
-    <td>{$payment.status}</td>
+  <tr class="{if $payment.missing}payment-missing{/if}{if $payment.attention} payment-attention{/if}">
+    <td>{$payment.title|escape}</td>
+    <td>{$payment.name|escape}</td>
+    <td>{$payment.email|escape}</td>
+    <td>{$payment.phone|escape}</td>
+    <td>{$payment.amount|escape}</td>
+    <td>{$payment.giftcard|escape}</td>
+    <td>{$payment.transaction_id|escape}</td>
+    <td>{$payment.mut_date|escape}</td>
+    <td>{$payment.status|escape}</td>
   </tr>
   {/foreach}
   </tbody>

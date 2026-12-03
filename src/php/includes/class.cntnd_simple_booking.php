@@ -949,19 +949,34 @@ class CntndSimpleBooking
 
     public function payments()
     {
-        // bookings
-        $sql = "SELECT * FROM :table WHERE idart = :idart ORDER BY date ASC, time";
+        $idart = cSecurity::toInteger($this->idart);
+
+        // existing bookings
+        $sql = "SELECT id, date, time FROM :table WHERE idart = :idart";
         $values = array(
             'table' => self::$_vars['db']['bookings'],
-            'idart' => cSecurity::toInteger($this->idart));
+            'idart' => $idart);
         $this->db->query($sql, $values);
         $bookings = [];
         while ($this->db->next_record()) {
-            $readableDate = DateTimeUtil::getReadableDate($this->db->f('date'));
-            $readableTime = DateTimeUtil::getReadableTimeFromDate($this->db->f('time'));
-            $index = DateTimeUtil::getFullIndexFromDateTime($this->db->f('time'));
-            $title = $readableDate . " - " . $readableTime;
-            $bookings[$this->db->f('id')] = ["title" => $title, "index" => $index];
+            $bookings[(int)$this->db->f('id')] = $this->paymentBooking($this->db->f('time'), true);
+        }
+
+        // bookings which do not exist anymore (deleted, expired or never completed): take them from the history
+        $sql = "SELECT booking_id, MAX(time) AS time FROM :table WHERE idart = :idart GROUP BY booking_id";
+        $values = array(
+            'table' => self::$_vars['db']['bookings'] . '_history',
+            'idart' => $idart);
+        $this->db->query($sql, $values);
+        while ($this->db->next_record()) {
+            $id = (int)$this->db->f('booking_id');
+            if (!array_key_exists($id, $bookings)) {
+                $bookings[$id] = $this->paymentBooking($this->db->f('time'), false);
+            }
+        }
+
+        if (empty($bookings)) {
+            return [];
         }
 
         // payments
@@ -970,37 +985,79 @@ class CntndSimpleBooking
         $values = array(
             'table' => self::$_vars['db']['payment'],
             'references' => $references);
-        $result = $this->db->query($sql, $values);
+        $this->db->query($sql, $values);
         $payments = [];
-        if ($result->num_rows > 0) {
-            while ($this->db->nextRecord()) {
-                $referenceId = $this->db->f('reference_id');
-                $payments[$bookings[$referenceId]["index"]] = [
-                    "title" => $bookings[$referenceId]["title"],
-                    "name" => $this->db->f('forename') . " " . $this->db->f('surname'),
-                    "email" => $this->db->f('email'),
-                    "phone" => $this->db->f('phone'),
-                    "transaction_id" => $this->db->f('transaction_id'),
-                    "mut_date" => DateTimeUtil::getReadableDateTime($this->db->f('mut_date')),
-                    "status" => $this->paymentStatus($this->db->f('status'))
-                ];
+        while ($this->db->next_record()) {
+            $row = $this->db->toArray();
+            $referenceId = (int)$row['reference_id'];
+            if (!array_key_exists($referenceId, $bookings)) {
+                continue;
             }
+            $booking = $bookings[$referenceId];
+            $status = (string)$row['status'];
+            // paid, but there is no booking (anymore): deleted by the admin or never entered
+            $attention = ($status == "success" && !$booking["exists"]);
+
+            $key = $booking["index"] . "-" . sprintf('%010d', $referenceId) . "-" . sprintf('%010d', (int)$row['id']);
+            $payments[$key] = [
+                "title" => $booking["title"],
+                "name" => $row['forename'] . " " . $row['surname'],
+                "email" => $row['email'],
+                "phone" => $row['phone'],
+                "amount" => $row['amount'] . " CHF",
+                "giftcard" => $this->paymentGiftcard($row),
+                "transaction_id" => $row['transaction_id'],
+                "mut_date" => empty($row['mut_date']) ? "" : DateTimeUtil::getReadableDateTime($row['mut_date']),
+                "status" => $this->paymentStatus($status, $booking["exists"]),
+                "missing" => !$booking["exists"],
+                "attention" => $attention
+            ];
         }
-        krsort($payments);
+        krsort($payments, SORT_STRING);
         return $payments;
     }
 
-    private function paymentStatus($status)
+    private function paymentBooking($time, $exists)
+    {
+        return [
+            "title" => DateTimeUtil::getReadableDate($time) . " - " . DateTimeUtil::getReadableTimeFromDate($time),
+            "index" => DateTimeUtil::checkDateTime($time)->format('YmdHi'),
+            "exists" => $exists
+        ];
+    }
+
+    // the giftcard columns only exist after the migration of the payment module
+    private function paymentGiftcard($row)
+    {
+        if (empty($row['giftcard_uuid']) || empty($row['giftcard_amount'])) {
+            return "";
+        }
+        $giftcard = $row['giftcard_amount'] . " CHF (" . $row['giftcard_uuid'] . ")";
+        if (!empty($row['giftcard_refunded'])) {
+            $giftcard .= ", zurückgebucht";
+        }
+        return $giftcard;
+    }
+
+    private function paymentStatus($status, $exists = true)
     {
         switch ($status) {
             case "open":
-                return "Betrag offen";
+                return $exists ? "Betrag offen" : "Nicht bezahlt (Buchung verfallen)";
             case "success":
-                return "Bezahlt";
+                return $exists ? "Bezahlt" : "Bezahlt, aber keine Buchung vorhanden (gelöscht oder nicht eingetragen)";
             case "directOrder":
-                return "Manuelle Buchung";
+                return $exists ? "Manuelle Buchung" : "Manuelle Buchung (gelöscht)";
+            case "declined":
+                return "Zahlung abgelehnt";
+            case "error":
+                return "Fehler bei der Zahlung";
+            case "cancelled":
+                return "Abgebrochen";
+            case "refunded":
+                return "Rückerstattet";
         }
-        return "unbekannter Status";
+        return "Unbekannter Status (" . $status . ")";
     }
 }
 

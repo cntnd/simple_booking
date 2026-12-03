@@ -1,18 +1,18 @@
 {foreach key=datum item=reservation from=$data}
-  <h5>{$datum}</h5>
+  <h5>{$datum|escape}</h5>
   {foreach item=res from=$reservation}
   {if !empty($res.title)}
   <h6>{$res.title}</h6>
   {/if}
-  <div class="card cntnd_booking {$res.status} {if $res.past}past{/if}" data-resid="{$res.id}" data-timeslot="{$datum} {$res.time} - {$res.forename} {$res.surname} ({$res.persons} Personen)">
-    <h5 class="card-header">{$res.time} - Personen: {$res.persons}</h5>
+  <div class="card cntnd_booking {$res.status|escape} {if $res.past}past{/if}" data-resid="{$res.id|escape}" data-timeslot="{$datum|escape} {$res.time|escape} - {$res.forename|escape} {$res.surname|escape} ({$res.persons|escape} Personen)">
+    <h5 class="card-header">{$res.time|escape} - Personen: {$res.persons|escape}</h5>
     <div class="card-body">
       <div class="card-text">
-        {$res.forename} {$res.surname}<br />
-        {$res.street}{if $res.street neq '' and $res.postcode neq ''}, {/if}{$res.postcode} {$res.place}<br />
-        {$res.email}<br />
-        {$res.phone}<br />
-        {$res.comment}<br />
+        {$res.forename|escape} {$res.surname|escape}<br />
+        {$res.street|escape}{if $res.street neq '' and $res.postcode neq ''}, {/if}{$res.postcode|escape} {$res.place|escape}<br />
+        {$res.email|escape}<br />
+        {$res.phone|escape}<br />
+        {$res.comment|escape}<br />
         <button class="btn btn-dark cntnd_booking-admin-choose">Auswählen</button>
       </div>
     </div>

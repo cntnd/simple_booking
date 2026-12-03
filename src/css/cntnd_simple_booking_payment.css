@@ -163,6 +163,14 @@ textarea.form-control {
 .table.table-payments > tbody > tr:nth-of-type(odd) > * {
   background-color: #eeeeee;
 }
+.table.table-payments > tbody > tr.payment-missing > * {
+  color: #888888;
+}
+.table.table-payments > tbody > tr.payment-attention > * {
+  background-color: #f8d7da;
+  color: #721c24;
+  font-weight: bold;
+}
 .table.table-cart {
   border-color: #eeeeee;
 }
