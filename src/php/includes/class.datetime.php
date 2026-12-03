@@ -122,6 +122,12 @@ class DateTimeUtil
         return ($dt->format("Hi"));
     }
 
+    public static function getFullIndexFromDateTime($dateTime)
+    {
+        $dt = new DateTime($dateTime);
+        return ($dt->format("YmdHi"));
+    }
+
     public static function getIndexFromDateAndTime($date, $time)
     {
         $d = self::checkDateTime($date)->format("d.m.Y");

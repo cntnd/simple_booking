@@ -4,6 +4,7 @@ ADMIN_MODE=Administrator Modus
 ADMIN_SUBMIT_ERROR=Es gibt ein Fehler mit dieser Buchung, bitte Seite neu laden.
 ADMIN_SUCCESS=Die Reservation wurde geändert.
 BLOCKED_DAYS=Gesperrte Tage
+BOOKING_LABEL=Name der Sauna
 BOOKING_TITLE=Titel des Buchungssystem (default: booking)
 DATERANGE=Zeitraum wählen
 DATERANGE_TITLE=Zeitraum
