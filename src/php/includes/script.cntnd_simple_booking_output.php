@@ -142,6 +142,5 @@
   });
 
   $('#cntnd_booking-admin-order').submit(function() {
-      alert('cntnd_booking-admin-order');
-      return false;
+      return true;
   });

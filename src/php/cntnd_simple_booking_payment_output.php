@@ -95,7 +95,7 @@ if (empty($daterange) or !$has_config) {
     if ($editmode) {
         echo mi18n("NO_CONFIG");
     } else {
-        mi18n("NO_BOOKING");
+        echo mi18n("NO_BOOKING");
     }
     echo '</div>';
 }
@@ -130,7 +130,7 @@ if ($editmode) {
         echo '<script>' . "\n";
         echo '$(document).ready(function (){' . "\n";
         echo '  $("html, body").animate({' . "\n";
-        echo '    scrollTop: $("[data-resid=' . $_POST['resid'] . ']").offset().top' . "\n";
+        echo '    scrollTop: $("[data-resid=' . (int)$_POST['resid'] . ']").offset().top' . "\n";
         echo '  }, 100);' . "\n";
         echo '});' . "\n";
         echo '</script>' . "\n";
@@ -188,6 +188,7 @@ if ($editmode) {
           <button class="btn cntnd_booking-admin-cancel" type="reset">' . mi18n("RESET") . '</button>
           <input type="hidden" name="resid" />
           <input type="hidden" name="action" value="save" />
+          <p><small>' . mi18n("ADMIN_DELETE_HINT") . '</small></p>
           <div class="d-flex form-group">
             <span>' . mi18n("EMAIL") . '</span>
             <div class="form-check form-check-inline w-auto">
@@ -331,10 +332,12 @@ if ($editmode) {
     $smarty->display('booking.html');
 
     // show messages
-    if (!empty($_GET['result']) && $_GET['result'] == "failure") {
+    $result = empty($_GET['result']) ? '' : (string)$_GET['result'];
+    $error = empty($_GET['error']) ? '' : (string)$_GET['error'];
+    if (in_array($result, ['failure', 'failed', 'cancel']) || !empty($error)) {
         echo '<div id="cntnd_booking-form"></div>';
     }
-    $failureMsg = (!empty($_GET['error']) && $_GET['error'] == "failure") ? '' : 'hide';
+    $failureMsg = ($error == "failure") ? '' : 'hide';
     echo '<div class="cntnd_alert cntnd_alert-danger cntnd_booking-validation ' . $failureMsg . '">';
     echo mi18n("VALIDATION");
     echo '<ul>';
@@ -342,14 +345,27 @@ if ($editmode) {
     echo '<li class="cntnd_booking-validation-dates">' . mi18n("VALIDATION_DATES") . '</li>';
     echo '</ul>';
     echo '</div>';
-    if (!empty($_GET['error']) && $_GET['error'] == "error") {
-        echo '<div class="cntnd_alert cntnd_alert-danger">' . mi18n("FAILURE") . '</li></div>';
+
+    // messages from the payment module (never output the value itself)
+    $message = '';
+    if ($result == "cancel") {
+        $message = mi18n("PAYMENT_CANCELLED");
+    } else if ($result == "failed") {
+        $message = mi18n("PAYMENT_FAILED");
+    } else if ($error == "error") {
+        $message = mi18n("FAILURE");
+    } else if ($error == "error_free") {
+        $message = mi18n("VALIDATION_FREE_SLOTS");
+    } else if ($error == "transaction_failure") {
+        $message = mi18n("TRANSACTION_FAILURE");
+    } else if ($error == "giftcard_failure") {
+        $message = mi18n("GIFTCARD_FAILURE");
+    } else if (!empty($error) && $error != "failure") {
+        // "payment" and every other error of the payment system
+        $message = mi18n("PAYMENT_FAILURE");
     }
-    if (!empty($_GET['error']) && $_GET['error'] == "error_free") {
-        echo '<div class="cntnd_alert cntnd_alert-danger">' . mi18n("VALIDATION_FREE_SLOTS") . '</div>';
-    }
-    if (!empty($_GET['error']) && $_GET['error'] == "payment") {
-        echo '<div class="cntnd_alert cntnd_alert-danger">' . mi18n("PAYMENT_FAILURE") . '</li></div>';
+    if (!empty($message)) {
+        echo '<div class="cntnd_alert cntnd_alert-danger">' . $message . '</div>';
     }
 
     // display form

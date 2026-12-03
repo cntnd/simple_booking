@@ -180,6 +180,16 @@ textarea.form-control {
 		background-color: #eeeeee;
 	}
 
+	&.table-payments>tbody>tr.payment-missing>* {
+		color: #888888;
+	}
+
+	&.table-payments>tbody>tr.payment-attention>* {
+		background-color: #f8d7da;
+		color: #721c24;
+		font-weight: bold;
+	}
+
 	&.table-cart {
 		border-color: #eeeeee;
 	}
